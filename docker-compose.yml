@@ -1,37 +1,32 @@
 # ==========================================
-# CODEVOICE - Frontend Docker Configuration
+# CODEVOICE - Docker Compose Configuration
 # ==========================================
 
-# Build stage
-FROM node:20-alpine AS builder
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: codevoice-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
 
-WORKDIR /app
-
-# Copy dependency manifests
-COPY package*.json ./
-
-# Install exact dependencies
-RUN npm ci
-
-# Copy application source
-COPY . .
-
-# Build React + TypeScript application
-RUN npm run build
-
-# ==========================================
-# Runtime stage
-# ==========================================
-
-FROM node:20-alpine AS runtime
-
-WORKDIR /app
-
-# Copy built application and dependencies
-COPY --from=builder /app /app
-
-# Expose application port
-EXPOSE 3000
-
-# Start Vite preview server
-CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0", "--port", "3000"]
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: codevoice-backend
+    ports:
+      - "8787:8787"
+    environment:
+      PORT: "8787"
+      CORS_ORIGIN: "*"
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+    restart: unless-stopped
