@@ -12,6 +12,19 @@ dist
 dist-ssr
 *.local
 
+# Server
+server/node_modules
+server/.env
+server/.env.local
+server/.env.*.local
+
+# Coverage
+coverage
+*.lcov
+
+# TypeScript
+*.tsbuildinfo
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -22,3 +35,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# OS
+Thumbs.db
+Desktop.ini
+
+# Misc
+*.bak
+*.tmp
+.DS_Store
