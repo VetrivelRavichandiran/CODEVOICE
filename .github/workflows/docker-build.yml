@@ -1,4 +1,4 @@
-name: CODEVOICE Docker Build Test
+name: CODEVOICE Full Docker Test
 
 on:
   push:
@@ -6,29 +6,51 @@ on:
   workflow_dispatch:
 
 jobs:
-  docker-build:
+  docker-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
-      - name: Checkout CODEVOICE
-        uses: actions/checkout@v6
-
-      - name: Setup Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build Frontend
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: ./Dockerfile
-          push: false
-
-      - name: Build Backend
-        uses: docker/build-push-action@v7
-        with:
-          context: ./server
-          file: ./server/Dockerfile
-          push: false
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
       - name: Validate Docker Compose
         run: docker compose config
+
+      - name: Build and Start CODEVOICE
+        run: docker compose up -d --build
+
+      - name: Test Backend Health
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8787/health; then
+              echo "Backend is running!"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Backend failed to start"
+          docker compose logs
+          exit 1
+
+      - name: Test Frontend
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/ -o /tmp/frontend.html; then
+              echo "Frontend is responding!"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Frontend failed to start"
+          docker compose logs
+          exit 1
+
+      - name: Show Running Containers
+        run: docker compose ps
+
+      - name: Cleanup
+        if: always()
+        run: |
+          docker compose logs --no-color || true
+          docker compose down || true
